@@ -29,7 +29,7 @@ h1{margin:0;font-size:24px;color:#fbbf24}
 </style></head><body>
 <div id="app"><div id="hd"><h1>🌙 كلمة الليلة</h1><span><button id="rnd">كلمة عشوائية</button> <button id="hp">؟</button></span></div>
 <div id="msg"></div><div id="board"></div><div id="kb"></div></div>
-<div class="ov hide" id="ov"><h2 id="ot"></h2><p id="od"></p><button class="bt" id="again">كلمة جديدة</button><button class="bt" id="cl" style="background:#334155">إغلاق</button></div>
+<div class="ov hide" id="ov"><h2 id="ot"></h2><p id="od"></p><button class="bt" id="shr" style="background:#16a34a">📤 شارك النتيجة</button><button class="bt" id="again">كلمة جديدة</button><button class="bt" id="cl" style="background:#334155">إغلاق</button></div>
 <div class="ov hide" id="help"><h2>إزاي تلعب؟</h2><p>خمّن كلمة من 4 حروف في 6 محاولات.<br>🟩 حرف صح ومكانه صح<br>🟧 الحرف موجود بس مكانه غلط<br>⬛ الحرف مش في الكلمة</p><p>الهمزات والتاء المربوطة بتتعامل زي حروفها العادية (أ=ا، ة=ه، ى=ي).</p><button class="bt" id="hx">تمام</button></div>
 <script>
 const norm=x=>x.replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه');
@@ -45,6 +45,8 @@ function build(){board.innerHTML='';for(let r=0;r<6;r++){const d=document.create
  kb.innerHTML='';const rows=[['ض','ص','ث','ق','ف','غ','ع','ه','خ','ح','ج'],['ش','س','ي','ب','ل','ا','ت','ن','م','ك'],['ENT','ط','ر','ز','و','ظ','د','ذ','DEL'],['ئ','ء','ؤ']];
  for(const row of rows){const d=document.createElement('div');d.className='kr';for(const k of row){const b=document.createElement('button');b.className='k'+(k==='ENT'||k==='DEL'?' w':'');b.textContent=k==='ENT'?'تأكيد':k==='DEL'?'مسح':k;b.dataset.k=k;b.onclick=()=>key(k);d.appendChild(b)}kb.appendChild(d)}}
 let ansShow='',ansPick='';
+let lastWon=false;
+function shareRes(){const em={c:'🟩',p:'🟧',a:'⬛'};const grid=guesses.map(g=>g.s.map(x=>em[x]).join('')).join('\n');const tx='🌙 كلمة الليلة\n'+(lastWon?'فزت في '+guesses.length+'/6':'خسرت X/6')+'\n'+grid+'\n🔥 سلسلة: '+sv.streak;if(navigator.share){navigator.share({text:tx}).catch(()=>{})}else if(navigator.clipboard){navigator.clipboard.writeText(tx);msg.textContent='اتنسخت النتيجة ✅'}}
 function start(isDaily){let w;if(isDaily)w=WORDS[dayNum()%WORDS.length];else w=WORDS[Math.floor(Math.random()*WORDS.length)];ans=norm(w);ansShow=w;daily=isDaily;guesses=[];cur='';over=false;msg.textContent=isDaily?'كلمة النهارده 🌙':'كلمة عشوائية 🎲';build();document.getElementById('ov').classList.add('hide')}
 function draw(){const rows=board.children;for(let r=0;r<6;r++){const ts=rows[r].children;for(let c=0;c<4;c++){const t=ts[c];t.className='t';t.textContent='';if(r<guesses.length){const g=guesses[r];t.textContent=g.w[c];t.classList.add(g.s[c])}else if(r===guesses.length&&c<cur.length){t.textContent=cur[c];t.classList.add('f')}}}
  const st={};for(const g of guesses)for(let i=0;i<4;i++){const l=g.w[i],s=g.s[i];if(st[l]==='c')continue;if(s==='c'||!st[l]||(s==='p'&&st[l]==='a'))st[l]=s}
@@ -56,8 +58,9 @@ function key(k){if(over)return;if(k==='DEL'){cur=cur.slice(0,-1)}else if(k==='EN
   if(won){over=true;sv.w++;sv.streak++;sv.best=Math.max(sv.best,sv.streak);persist();finish(true)}else if(guesses.length>=6){over=true;sv.l++;sv.streak=0;persist();finish(false)}return}
  else if(cur.length<4&&'ابتثجحخدذرزسشصضطظعغفقكلمنهويئءؤ'.includes(k))cur+=k;draw()}
 function shake(t){msg.textContent=t;const r=board.children[guesses.length];if(r){r.classList.remove('sh');void r.offsetWidth;r.classList.add('sh')}}
-function finish(won){setTimeout(()=>{document.getElementById('ot').textContent=won?'🎉 صح! في '+guesses.length+' محاولات':'😔 الكلمة كانت: '+ansShow;document.getElementById('od').innerHTML='فوزك: '+sv.w+' · خسارتك: '+sv.l+'<br>🔥 سلسلة: '+sv.streak+' (أحسن '+sv.best+')';document.getElementById('ov').classList.remove('hide')},700)}
+function finish(won){lastWon=won;setTimeout(()=>{document.getElementById('ot').textContent=won?'🎉 صح! في '+guesses.length+' محاولات':'😔 الكلمة كانت: '+ansShow;document.getElementById('od').innerHTML='فوزك: '+sv.w+' · خسارتك: '+sv.l+'<br>🔥 سلسلة: '+sv.streak+' (أحسن '+sv.best+')';document.getElementById('ov').classList.remove('hide')},700)}
 addEventListener('keydown',e=>{if(e.key==='Enter')key('ENT');else if(e.key==='Backspace')key('DEL')});
+document.getElementById('shr').onclick=shareRes;
 document.getElementById('again').onclick=()=>start(false);document.getElementById('cl').onclick=()=>document.getElementById('ov').classList.add('hide');
 document.getElementById('rnd').onclick=()=>start(false);
 document.getElementById('hp').onclick=()=>document.getElementById('help').classList.remove('hide');document.getElementById('hx').onclick=()=>document.getElementById('help').classList.add('hide');
