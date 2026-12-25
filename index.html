@@ -2,80 +2,124 @@
 <html lang="ar" dir="rtl"><head><meta charset="utf-8">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon.svg">
-<meta name="description" content="كلمة الليلة — مشروع عربي في المتصفح (لعبة متصفح 2D / تفاعلية)">
+<meta name="description" content="كلمة الليلة — خمّن كلمة شائعة من 4 حروف في 6 محاولات، مع تصنيف وتلميحات وعدّاد احتمالات">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <title>كلمة الليلة</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
 html,body{margin:0;height:100%;background:#0f172a;font-family:system-ui,"Segoe UI",Tahoma,sans-serif;color:#fff;touch-action:manipulation;overflow:hidden}
 #app{display:flex;flex-direction:column;height:100%;max-width:480px;margin:auto;padding:8px}
-#hd{display:flex;justify-content:space-between;align-items:center;padding:4px 4px 8px}
+#hd{display:flex;justify-content:space-between;align-items:center;padding:2px 4px 6px}
 h1{margin:0;font-size:24px;color:#fbbf24}
 #hd button{font:inherit;border:0;border-radius:10px;padding:6px 12px;color:#fff;background:#334155}
-#msg{text-align:center;min-height:28px;font-weight:700;color:#fbbf24}
-#board{flex:1;display:grid;grid-template-rows:repeat(6,1fr);gap:6px;max-height:380px;margin:6px auto;width:min(100%,300px)}
+#msg{text-align:center;min-height:26px;font-weight:700;color:#fbbf24}
+#chips{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:2px 0 4px}
+.chip{background:#1e293b;border:1px solid #334155;border-radius:999px;padding:5px 9px;font-size:13px;font-weight:700;color:#e2e8f0}
+.chip b{color:#fbbf24}
+#hintBtn{font:inherit;border:0;border-radius:999px;padding:5px 11px;font-size:13px;font-weight:800;color:#0f172a;background:#fbbf24;cursor:pointer}
+#hintBtn:disabled{background:#475569;color:#94a3b8}
+#board{flex:1;display:grid;grid-template-rows:repeat(6,1fr);gap:6px;max-height:340px;min-height:240px;margin:4px auto;width:min(100%,290px)}
 .row{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 .t{position:relative;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:800;border:2px solid #334155;border-radius:10px;background:#1e293b;transition:transform .25s}
 .t.c::after,.t.p::after,.t.a::after{position:absolute;top:1px;inset-inline-end:4px;font-size:11px;font-weight:800;color:#fff;opacity:.9}
 .t.c::after{content:'✓'}.t.p::after{content:'↔'}.t.a::after{content:'✕'}
+.t.hint{border-color:#fbbf24;color:#fbbf24}
 #fb{text-align:center;min-height:22px;font-size:13px;color:#cbd5e1;padding:0 6px}
+#excl{text-align:center;min-height:20px;font-size:13px;color:#94a3b8;padding:2px 6px}
+#excl b{color:#f87171;letter-spacing:2px}
 .t.f{border-color:#64748b}.t.c{background:#16a34a;border-color:#16a34a}.t.p{background:#d97706;border-color:#d97706}.t.a{background:#475569;border-color:#475569}
 .row.sh{animation:sh .3s}@keyframes sh{25%{transform:translateX(8px)}75%{transform:translateX(-8px)}}
 #kb{display:flex;flex-direction:column;gap:6px;padding:4px 0 8px}
 .kr{display:flex;gap:4px;justify-content:center}
 .k{flex:1;max-width:40px;height:46px;border:0;border-radius:8px;font:inherit;font-weight:700;font-size:18px;color:#fff;background:#475569;padding:0}
-.k.w{max-width:64px;font-size:14px;background:#2563eb}
-.k.c{background:#16a34a}.k.p{background:#d97706}.k.a{background:#1e293b;color:#64748b}
-.ov{position:fixed;inset:0;background:rgba(15,23,42,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:20px;z-index:5}
-.hide{display:none}.ov p{margin:0;line-height:1.7;max-width:320px}.ov h2{margin:0;font-size:32px;color:#fbbf24}
+.k.w{max-width:150px;font-size:16px;background:#2563eb}
+.k.del{background:#7f1d1d}
+.k.c{background:#16a34a}.k.p{background:#d97706}.k.a{background:#1e293b;color:#64748b;text-decoration:line-through}
+.ov{position:fixed;inset:0;background:rgba(15,23,42,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:20px;z-index:5;overflow-y:auto}
+.hide{display:none}.ov p{margin:0;line-height:1.7;max-width:340px}.ov h2{margin:0;font-size:32px;color:#fbbf24}
 .bt{font:inherit;font-weight:700;font-size:18px;border:0;border-radius:14px;padding:10px 26px;color:#fff;background:#2563eb}
+.small{font-size:13px;color:#94a3b8}
+.small button{font:inherit;border:0;border-radius:8px;padding:6px 12px;color:#fff;background:#334155}
 </style><style id="tap44-sim2">/* sim-fix round 2 batch C: tap targets >=44px (checkbox/range 32px) */button:not(.k),[role="button"],input[type="button"],input[type="submit"],input[type="reset"]{min-height:44px;min-width:44px}.k{min-height:46px}input,select{min-height:44px}input[type="checkbox"],input[type="radio"]{min-width:32px;min-height:32px}input[type="range"]{min-height:32px}input[type="hidden"]{min-height:0;min-width:0}</style></head><body>
 <div id="app"><div id="hd"><h1>🌙 كلمة الليلة</h1><span><button id="rnd">كلمة عشوائية</button> <button id="hp">؟</button></span></div>
-<div id="msg"></div><div id="fb" aria-live="polite"></div><div id="board" role="grid" aria-label="لوحة التخمين"></div><div id="kb"></div></div>
+<div id="msg"></div>
+<div id="chips"><span class="chip" id="catChip"></span><span class="chip" id="candChip"></span><button id="hintBtn">💡 تلميح (2)</button></div>
+<div id="fb" aria-live="polite"></div><div id="board" role="grid" aria-label="لوحة التخمين"></div>
+<div id="excl" aria-live="polite"></div><div id="kb"></div></div>
 <div class="ov hide" id="ov"><h2 id="ot"></h2><p id="od"></p><button class="bt" id="shr" style="background:#16a34a">📤 شارك النتيجة</button><button class="bt" id="again">كلمة جديدة</button><button class="bt" id="cl" style="background:#334155">إغلاق</button></div>
-<div class="ov hide" id="help"><h2>إزاي تلعب؟</h2><p>خمّن كلمة من 4 حروف في 6 محاولات.<br>🟩 حرف صح ومكانه صح<br>🟧 الحرف موجود بس مكانه غلط<br>⬛ الحرف مش في الكلمة</p><p>الهمزات والتاء المربوطة بتتعامل زي حروفها العادية (أ=ا، ة=ه، ى=ي).</p><button class="bt" id="hx">تمام</button></div>
+<div class="ov hide" id="help"><h2>إزاي تلعب؟</h2>
+<p>الكلمة من قائمة محدودة: <b id="poolN"></b> كلمة شائعة من 4 حروف، وعندك 6 محاولات.<br>
+التصنيف ظاهر من الأول، وعدّاد «الاحتمالات» بيقولك كام كلمة من القائمة لسه ماشية مع نتائجك — كل ما يقلّ، إنت بتقرّب.</p>
+<p>🟩 حرف صح ومكانه صح<br>🟧 الحرف موجود بس مكانه غلط<br>⬛ الحرف مش في الكلمة</p>
+<p>التخمين لازم يكون كلمة شائعة من قاموس اللعبة (<b id="dictN"></b> كلمة) — الكلمة اللي برّه القاموس أو المكررة ما بتتحسبش محاولة.<br>
+💡 التلميح بيكشف حرف بمكانه (مرتين في اللعبة) من غير ما ياكل محاولة.</p>
+<p>الهمزات والتاء المربوطة بتتعامل زي حروفها العادية (أ=ا، ة=ه، ى=ي).</p>
+<button class="bt" id="hx">تمام</button>
+<div class="small"><button onclick="museExportLS()">تصدير البيانات</button>
+<label style="cursor:pointer">استيراد <input type="file" accept=".json" style="display:none" onchange="museImportLS(this)"></label></div></div>
 <script>
 const norm=x=>x.replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه');
-const WORDS=['كتاب','شباك','مطار','قطار','جبال','بحار','نهار','ليلة','نجمة','وردة','شجرة','فرحة','مدرس','مكتب','كرسي','سرير','ملعب','تفاح','بطيخ','سمكة','حصان','جمال','ثعلب','مصري','كشري','قهوة','صديق','حبيب','سلام','كلام','غيمة','رياح','ساعة','هاتف','شاشة','لعبة','مطبخ','حديد','ذهبي','فضول','صورة','مكيف','طبيب','ضابط','فنان','كاتب','نادي','شارع','مدير','عصير','فطير','رمان','خروف','بقرة','دجاج','غزال','حمام','بلبل','كوكب','مجرة','طالب','خيمة','زهرة','رمال','سماء','غابة','بركة','جبنة','لحمة','سلطة','مجلة','شنطة','حذاء','قميص','جاكت','مسرح','فيلم','طبلة','كورة','حارس','لاعب','مدرب','فريق','ممرض','حياة','حرية','وفاء','مصنع','شركة','موظف','راتب','عيله','خالة'].filter(w=>norm(w).length===4);
-
+// الإجابات: 93 كلمة شائعة فقط، كل واحدة بتصنيفها الظاهر للاعب من أول اللعبة.
+// الترتيب محفوظ من النسخة المنشورة عشان كلمة اليوم ما تتغيرش.
+const WORDS=[['كتاب','ثقافة وفن'],['شباك','البيت والأشياء'],['مطار','أماكن وتنقل'],['قطار','أماكن وتنقل'],['جبال','طبيعة'],['بحار','طبيعة'],['نهار','طبيعة'],['ليلة','طبيعة'],['نجمة','طبيعة'],['وردة','أكل ونبات'],['شجرة','أكل ونبات'],['فرحة','صفات ومعاني'],['مدرس','ناس ومهن'],['مكتب','البيت والأشياء'],['كرسي','البيت والأشياء'],['سرير','البيت والأشياء'],['ملعب','أماكن وتنقل'],['تفاح','أكل ونبات'],['بطيخ','أكل ونبات'],['سمكة','حيوانات'],['حصان','حيوانات'],['جمال','حيوانات'],['ثعلب','حيوانات'],['مصري','ناس ومهن'],['كشري','أكل ونبات'],['قهوة','أكل ونبات'],['صديق','ناس ومهن'],['حبيب','ناس ومهن'],['سلام','صفات ومعاني'],['كلام','صفات ومعاني'],['غيمة','طبيعة'],['رياح','طبيعة'],['ساعة','البيت والأشياء'],['هاتف','البيت والأشياء'],['شاشة','البيت والأشياء'],['لعبة','رياضة ولعب'],['مطبخ','البيت والأشياء'],['حديد','البيت والأشياء'],['ذهبي','صفات ومعاني'],['فضول','صفات ومعاني'],['صورة','ثقافة وفن'],['مكيف','البيت والأشياء'],['طبيب','ناس ومهن'],['ضابط','ناس ومهن'],['فنان','ناس ومهن'],['كاتب','ناس ومهن'],['نادي','أماكن وتنقل'],['شارع','أماكن وتنقل'],['مدير','ناس ومهن'],['عصير','أكل ونبات'],['فطير','أكل ونبات'],['رمان','أكل ونبات'],['خروف','حيوانات'],['بقرة','حيوانات'],['دجاج','حيوانات'],['غزال','حيوانات'],['حمام','حيوانات'],['بلبل','حيوانات'],['كوكب','طبيعة'],['مجرة','طبيعة'],['طالب','ناس ومهن'],['خيمة','أماكن وتنقل'],['زهرة','أكل ونبات'],['رمال','طبيعة'],['سماء','طبيعة'],['غابة','طبيعة'],['بركة','طبيعة'],['جبنة','أكل ونبات'],['لحمة','أكل ونبات'],['سلطة','أكل ونبات'],['مجلة','ثقافة وفن'],['شنطة','البيت والأشياء'],['حذاء','البيت والأشياء'],['قميص','البيت والأشياء'],['جاكت','البيت والأشياء'],['مسرح','ثقافة وفن'],['فيلم','ثقافة وفن'],['طبلة','ثقافة وفن'],['كورة','رياضة ولعب'],['حارس','ناس ومهن'],['لاعب','رياضة ولعب'],['مدرب','رياضة ولعب'],['فريق','رياضة ولعب'],['ممرض','ناس ومهن'],['حياة','صفات ومعاني'],['حرية','صفات ومعاني'],['وفاء','صفات ومعاني'],['مصنع','أماكن وتنقل'],['شركة','أماكن وتنقل'],['موظف','ناس ومهن'],['راتب','صفات ومعاني'],['عيله','ناس ومهن'],['خالة','ناس ومهن']];
+// كلمات شائعة إضافية مسموح التخمين بيها (مش إجابات) — التخمين برّه القاموس ما بيتحسبش.
+const EXTRA=['دفتر','ورقة','كلمة','جملة','غرفة','صالة','لمبة','كنبة','حائط','مدخل','مصعد','برجر','خيار','كوسة','كباب','كفتة','فراخ','أرنب','ضفدع','عقرب','نحلة','سحاب','شتاء','ربيع','هواء','تراب','وادي','شلال','ضباب','واحة','قاضي','جندي','شرطي','نجار','حداد','خباز','حلاق','بائع','سائق','عامل','أمير','زميل','قرية','فندق','مقهى','شاطئ','محطة','موقف','مترو','مركب','عجلة','بطيء','غاضب','هادئ','جبان','صادق','كاذب','أمين','ظلام','مساء','رقبة','طرحة','شراب','جزمة','شبشب','شوكة','طاسة','فوطة','شبكة','أحمر','أزرق','أصفر','أسود','أبيض','وردي','واحد','خمسة','سبعة','تسعة','عشرة','مائة','صلاة','شراء','دماغ','لحية','شارب','حاجب','جبهة','بومة','هدهد','معزة','صقيع','مخبز','رصيف','شاحن','سخان','إبرة','زبدة','مربى','قرفة','كمون','فلفل','شمام','كيوي','صحفي','مذيع','ممثل','مغني','رسام','سباك','طيار','حكمة','ذكاء','غباء','دواء','شفاء','زواج','طلاق','عودة','لقاء','ذكرى','طموح','نصيب','فلاح','صياد','راعي','عظام','بابا','ماما','صاحب','ضحكة','دمعة','بسمة','نظرة','لمسة','همسة','صرخة','دعوة','هدية','لسان','صفحة','غلاف','مقال','شاعر','أديب','ناقد','قارئ','مطعم','متحف','معرض','حارة','زقاق','قارب','ترام','سواق','راكب','رحلة','مصيف','رملة','موجة','صدفة','واجب','فسحة','سحلب','ترمس','بندق','فسدق','كاجو','نجفة','سفرة','مخدة','كنكة','جردل','فرشة','جيبة','خاتم','دوخة','عضلة','مفصل','ركبة','مينا','ماعز','قنفذ','نملة','ناظر','عالم','عمدة','إمام','راهب','قسمة','نعمة','رحمة','توبة','فيلا','لحظة','برهة','ندوة','ورشة','دورة','كورس','خبرة'];
+const ANS=WORDS.map(([w,c])=>({show:w,w:norm(w),cat:c}));
+const DICT=new Set([...ANS.map(a=>a.w),...EXTRA.map(norm)].filter(w=>w.length===4));
+const MAX=6,HINTS=2;
 const SV='night_word_v1';let sv={w:0,l:0,streak:0,best:0,dday:-1};try{Object.assign(sv,JSON.parse(localStorage.getItem(SV)||'{}'))}catch(e){}
 function persist(){try{localStorage.setItem(SV,JSON.stringify(sv))}catch(e){}}
-const KEYS=[['ض','ص','ث','ق','ف','غ','ع','ه','خ','ح','ج'],['ش','س','ي','ب','ل','ا','ت','ن','م','ك','ط'],['ENT','ئ','ء','ر','ز','و','ظ','د','ذ','DEL']];
-let ans,guesses,cur,over,daily;
+let ans,ansShow,ansCat,guesses,cur,over,daily,hintsUsed,hinted;
 function dayNum(){return Math.floor((Date.now()+2*3600e3)/864e5)}
 const board=document.getElementById('board'),kb=document.getElementById('kb'),msg=document.getElementById('msg');
-const fb=document.getElementById('fb');
+const fb=document.getElementById('fb'),excl=document.getElementById('excl');
 const SLBL={c:'صح ومكانه صح',p:'موجود بس مكانه غلط',a:'مش في الكلمة'};
-function build(){board.innerHTML='';for(let r=0;r<6;r++){const d=document.createElement('div');d.className='row';for(let c=0;c<4;c++){const t=document.createElement('div');t.className='t';d.appendChild(t)}board.appendChild(d)}
- kb.innerHTML='';const rows=[['ض','ص','ث','ق','ف','غ','ع','ه','خ','ح','ج'],['ش','س','ي','ب','ل','ا','ت','ن','م','ك'],['ENT','ط','ر','ز','و','ظ','د','ذ','DEL'],['ئ','ء','ؤ']];
- for(const row of rows){const d=document.createElement('div');d.className='kr';for(const k of row){const b=document.createElement('button');b.className='k'+(k==='ENT'||k==='DEL'?' w':'');b.textContent=k==='ENT'?'تأكيد':k==='DEL'?'مسح':k;b.dataset.k=k;b.onclick=()=>key(k);d.appendChild(b)}kb.appendChild(d)}}
-let ansShow='',ansPick='';
+const POS=['الأول','الثاني','الثالث','الرابع'];
+function build(){board.innerHTML='';for(let r=0;r<MAX;r++){const d=document.createElement('div');d.className='row';for(let c=0;c<4;c++){const t=document.createElement('div');t.className='t';d.appendChild(t)}board.appendChild(d)}
+ kb.innerHTML='';const rows=[['ض','ص','ث','ق','ف','غ','ع','ه','خ','ح','ج'],['ش','س','ي','ب','ل','ا','ت','ن','م','ك'],['ذ','د','ظ','ط','ز','و','ر','ء'],['ENT','DEL']];
+ for(const row of rows){const d=document.createElement('div');d.className='kr';for(const k of row){const b=document.createElement('button');b.className='k'+(k==='ENT'||k==='DEL'?' w':'')+(k==='DEL'?' del':'');b.textContent=k==='ENT'?'تأكيد ✓':k==='DEL'?'مسح ⌫':k;b.dataset.k=k;b.onclick=()=>key(k);d.appendChild(b)}kb.appendChild(d)}}
 let lastWon=false;
-function shareRes(){const em={c:'🟩',p:'🟧',a:'⬛'};const grid=guesses.map(g=>g.s.map(x=>em[x]).join('')).join('\n');const tx='🌙 كلمة الليلة\n'+(lastWon?'فزت في '+guesses.length+'/6':'خسرت X/6')+'\n'+grid+'\n🔥 سلسلة: '+sv.streak;if(navigator.share){navigator.share({text:tx}).catch(()=>{})}else if(navigator.clipboard){navigator.clipboard.writeText(tx);msg.textContent='اتنسخت النتيجة ✅'}}
-function start(isDaily){let w;if(isDaily)w=WORDS[dayNum()%WORDS.length];else w=WORDS[Math.floor(Math.random()*WORDS.length)];ans=norm(w);ansShow=w;daily=isDaily;guesses=[];cur='';over=false;fb.textContent='';msg.textContent=isDaily?'كلمة النهارده 🌙':'كلمة عشوائية 🎲';build();document.getElementById('ov').classList.add('hide')}
-function draw(){const rows=board.children;for(let r=0;r<6;r++){const ts=rows[r].children;for(let c=0;c<4;c++){const t=ts[c];t.className='t';t.textContent='';t.removeAttribute('aria-label');if(r<guesses.length){const g=guesses[r];t.textContent=g.w[c];t.classList.add(g.s[c]);t.setAttribute('aria-label','حرف '+g.w[c]+': '+SLBL[g.s[c]])}else if(r===guesses.length&&c<cur.length){t.textContent=cur[c];t.classList.add('f');t.setAttribute('aria-label','حرف '+cur[c])}}}
- const st={};for(const g of guesses)for(let i=0;i<4;i++){const l=g.w[i],s=g.s[i];if(st[l]==='c')continue;if(s==='c'||!st[l]||(s==='p'&&st[l]==='a'))st[l]=s}
- for(const b of kb.querySelectorAll('.k')){b.classList.remove('c','p','a');b.removeAttribute('aria-label');const s=st[b.dataset.k];if(s){b.classList.add(s);b.setAttribute('aria-label',b.dataset.k+': '+SLBL[s]);b.title=SLBL[s]}}}
-function score(w){const s=['a','a','a','a'];const rest=ans.split('');for(let i=0;i<4;i++)if(w[i]===ans[i]){s[i]='c';rest[i]=null}for(let i=0;i<4;i++)if(s[i]!=='c'){const j=rest.indexOf(w[i]);if(j>=0){s[i]='p';rest[j]=null}}return s}
+function shareRes(){const em={c:'🟩',p:'🟧',a:'⬛'};const grid=guesses.map(g=>g.s.map(x=>em[x]).join('')).join('\n');const tx='🌙 كلمة الليلة ('+ansCat+')\n'+(lastWon?'فزت في '+guesses.length+'/'+MAX:'خسرت X/'+MAX)+(hintsUsed?' 💡×'+hintsUsed:'')+'\n'+grid+'\n🔥 سلسلة: '+sv.streak;if(navigator.share){navigator.share({text:tx}).catch(()=>{})}else if(navigator.clipboard){navigator.clipboard.writeText(tx);msg.textContent='اتنسخت النتيجة ✅'}}
+function scoreOf(w,a){const s=['a','a','a','a'];const rest=a.split('');for(let i=0;i<4;i++)if(w[i]===a[i]){s[i]='c';rest[i]=null}for(let i=0;i<4;i++)if(s[i]!=='c'){const j=rest.indexOf(w[i]);if(j>=0){s[i]='p';rest[j]=null}}return s}
+function score(w){return scoreOf(w,ans)}
+// كام كلمة من قائمة الإجابات (نفس التصنيف) لسه ماشية مع كل النتائج والتلميحات؟
+function candidates(){return ANS.filter(a=>a.cat===ansCat&&guesses.every(g=>scoreOf(g.w,a.w).join('')===g.s.join(''))&&hinted.every((h,i)=>!h||a.w[i]===ans[i]))}
+function start(isDaily){const pick=isDaily?ANS[dayNum()%ANS.length]:ANS[Math.floor(Math.random()*ANS.length)];ans=pick.w;ansShow=pick.show;ansCat=pick.cat;daily=isDaily;guesses=[];cur='';over=false;hintsUsed=0;hinted=[false,false,false,false];fb.textContent='';msg.textContent=isDaily?'كلمة النهارده 🌙':'كلمة عشوائية 🎲';build();document.getElementById('ov').classList.add('hide');draw()}
+function letterStates(){const st={};for(const g of guesses)for(let i=0;i<4;i++){const l=g.w[i],s=g.s[i];if(st[l]==='c')continue;if(s==='c'||!st[l]||(s==='p'&&st[l]==='a'))st[l]=s}return st}
+function draw(){const rows=board.children;for(let r=0;r<MAX;r++){const ts=rows[r].children;for(let c=0;c<4;c++){const t=ts[c];t.className='t';t.textContent='';t.removeAttribute('aria-label');if(r<guesses.length){const g=guesses[r];t.textContent=g.w[c];t.classList.add(g.s[c]);t.setAttribute('aria-label','حرف '+g.w[c]+': '+SLBL[g.s[c]])}else if(r===guesses.length&&c<cur.length){t.textContent=cur[c];t.classList.add('f');t.setAttribute('aria-label','حرف '+cur[c])}else if(r===guesses.length&&hinted[c]){t.textContent=ans[c];t.classList.add('hint');t.setAttribute('aria-label','تلميح: الحرف '+POS[c]+' هو '+ans[c])}}}
+ const st=letterStates();
+ for(const b of kb.querySelectorAll('.k')){b.classList.remove('c','p','a');b.removeAttribute('aria-label');const s=st[b.dataset.k];if(s){b.classList.add(s);b.setAttribute('aria-label',b.dataset.k+': '+SLBL[s]);b.title=SLBL[s]}}
+ const cc=document.getElementById('catChip');cc.title='تصنيف الكلمة';cc.innerHTML='🏷️ <b>'+ansCat+'</b>';
+ const n=candidates().length;
+ document.getElementById('candChip').innerHTML='الاحتمالات: <b>'+n+'</b>';
+ const hb=document.getElementById('hintBtn');hb.textContent='💡 تلميح ('+(HINTS-hintsUsed)+')';hb.disabled=over||hintsUsed>=HINTS;
+ const ex=Object.keys(st).filter(l=>st[l]==='a');
+ excl.innerHTML=ex.length?'حروف مستبعدة: <b>'+ex.join(' ')+'</b>':'لسه مفيش حروف مستبعدة — خمّن كلمة شائعة من تصنيف «'+ansCat+'»'}
+function useHint(){if(over||hintsUsed>=HINTS)return;
+ const known=new Set();for(const g of guesses)for(let i=0;i<4;i++)if(g.s[i]==='c')known.add(i);
+ const opts=[0,1,2,3].filter(i=>!hinted[i]&&!known.has(i));
+ if(!opts.length){msg.textContent='كل الحروف بقت معروفة تقريبًا!';return}
+ const i=opts[Math.floor(Math.random()*opts.length)];hinted[i]=true;hintsUsed++;
+ msg.textContent='💡 الحرف '+POS[i]+' هو «'+ans[i]+'»';draw()}
 function key(k){if(over)return;if(k==='DEL'){cur=cur.slice(0,-1)}else if(k==='ENT'){if(cur.length<4){shake('اكتب 4 حروف');return}
-  
+  if(guesses.some(g=>g.w===cur)){shake('خمّنت «'+cur+'» قبل كده — المحاولة ما اتحسبتش');cur='';draw();return}
+  if(!DICT.has(cur)){shake('«'+cur+'» مش في قاموس اللعبة ('+DICT.size+' كلمة شائعة) — المحاولة ما اتحسبتش');return}
   const s=score(cur);guesses.push({w:cur,s});const won=cur===ans;fb.textContent='آخر تخمين «'+cur+'»: '+s.map((x,i)=>cur[i]+' '+SLBL[x]).join('، ');cur='';draw();
-  if(won){over=true;sv.w++;sv.streak++;sv.best=Math.max(sv.best,sv.streak);persist();finish(true)}else if(guesses.length>=6){over=true;sv.l++;sv.streak=0;persist();finish(false)}return}
- else if(cur.length<4&&'ابتثجحخدذرزسشصضطظعغفقكلمنهويئءؤ'.includes(k))cur+=k;draw()}
+  if(won){over=true;sv.w++;sv.streak++;sv.best=Math.max(sv.best,sv.streak);persist();draw();finish(true)}else if(guesses.length>=MAX){over=true;sv.l++;sv.streak=0;persist();draw();finish(false)}else{const n=candidates().length;msg.textContent=n===1?'باقي احتمال واحد بس! 🎯':'باقي '+n+' احتمال — كمّل بالاستبعاد'}return}
+ else if(cur.length<4&&'ابتثجحخدذرزسشصضطظعغفقكلمنهويء'.includes(k))cur+=k;draw()}
 function shake(t){msg.textContent=t;const r=board.children[guesses.length];if(r){r.classList.remove('sh');void r.offsetWidth;r.classList.add('sh')}}
-function finish(won){lastWon=won;setTimeout(()=>{document.getElementById('ot').textContent=won?'🎉 صح! في '+guesses.length+' محاولات':'😔 الكلمة كانت: '+ansShow;document.getElementById('od').innerHTML='فوزك: '+sv.w+' · خسارتك: '+sv.l+'<br>🔥 سلسلة: '+sv.streak+' (أحسن '+sv.best+')';document.getElementById('ov').classList.remove('hide')},700)}
-addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;if(!document.getElementById('help').classList.contains('hide')||!document.getElementById('ov').classList.contains('hide'))return;if(e.key==='Enter'){e.preventDefault();key('ENT')}else if(e.key==='Backspace'){e.preventDefault();key('DEL')}else if(e.key&&e.key.length===1){const k=norm(e.key);if('ابتثجحخدذرزسشصضطظعغفقكلمنهويئءؤ'.includes(k)){e.preventDefault();key(k)}}});
+function finish(won){lastWon=won;setTimeout(()=>{document.getElementById('ot').textContent=won?'🎉 صح! في '+guesses.length+' محاولات':'😔 الكلمة كانت: '+ansShow;document.getElementById('od').innerHTML='التصنيف: '+ansCat+(hintsUsed?'<br>استخدمت 💡×'+hintsUsed:'')+'<br>فوزك: '+sv.w+' · خسارتك: '+sv.l+'<br>🔥 سلسلة: '+sv.streak+' (أحسن '+sv.best+')';document.getElementById('ov').classList.remove('hide')},700)}
+addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;if(!document.getElementById('help').classList.contains('hide')||!document.getElementById('ov').classList.contains('hide'))return;if(e.key==='Enter'){e.preventDefault();key('ENT')}else if(e.key==='Backspace'){e.preventDefault();key('DEL')}else if(e.key&&e.key.length===1){const k=norm(e.key);if('ابتثجحخدذرزسشصضطظعغفقكلمنهويء'.includes(k)){e.preventDefault();key(k)}}});
 document.getElementById('shr').onclick=shareRes;
 document.getElementById('again').onclick=()=>start(false);document.getElementById('cl').onclick=()=>document.getElementById('ov').classList.add('hide');
 document.getElementById('rnd').onclick=()=>start(false);
+document.getElementById('hintBtn').onclick=useHint;
+document.getElementById('poolN').textContent=ANS.length;
+document.getElementById('dictN').textContent=DICT.size;
 document.getElementById('hp').onclick=()=>document.getElementById('help').classList.remove('hide');document.getElementById('hx').onclick=()=>document.getElementById('help').classList.add('hide');
 start(true);if(!sv.w&&!sv.l)document.getElementById('help').classList.remove('hide');
-window.__t={key,start,st:()=>({ans,guesses,over,WORDS}),score};
+window.__t={key,start,useHint,st:()=>({ans,ansCat,guesses,over,WORDS,dict:DICT.size,cands:candidates().length,hintsUsed}),score};
 </script><!-- muse-fix: localStorage export/import -->
-<div style="margin:12px;text-align:center">
- <button onclick="museExportLS()">تصدير البيانات</button>
- <label style="cursor:pointer">استيراد <input type="file" accept=".json" style="display:none" onchange="museImportLS(this)"></label>
-</div>
 <script>
 function museExportLS(){var d={};for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);d[k]=localStorage.getItem(k);}var b=new Blob([JSON.stringify(d)],{type:'application/json'});var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='backup.json';a.click();}
 function museToast(m){var t=document.getElementById('muse-toast');if(!t){t=document.createElement('div');t.id='muse-toast';t.setAttribute('role','alert');t.style.cssText='position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#111827;color:#fff;padding:12px 18px;border-radius:12px;font-size:15px;z-index:99999;box-shadow:0 8px 24px rgba(0,0,0,.35);max-width:90vw;text-align:center';document.body.appendChild(t);}t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(function(){t.style.display='none';},3000);}
